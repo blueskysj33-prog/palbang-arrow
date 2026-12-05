@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>팔방 화살표</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, a calm brain puzzle for short breaks
+   IDEA a compass card: eight bearings, ink lines on white, diagonals printed in a second ink
+   PICTURE the live board itself, filling the screen
+   COLOUR white ground, near-black ink, cobalt for diagonal arrows, orange for hints, red for collisions
+   TYPE Do Hyeon for title and numbers + system sans
+   LAYOUT one phone screen: slim header, board, two-button footer; same column centred on wide screens */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111216);--ink:light-dark(#16181d,#ecedf1);--soft:light-dark(#8a8f99,#80858f);--line:light-dark(#e7e8ec,#24262d);--panel:light-dark(#f4f5f7,#1b1d23);--cobalt:light-dark(#2347f5,#7f97ff);--hint:light-dark(#ff6a00,#ff8a3d);--bad:light-dark(#e5262e,#ff5a5f);--dot:light-dark(#c9ccd3,#3a3d46)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto 1fr auto;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+header{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;padding-block:4px 12px}
+.titleblock{text-align:center;line-height:1}
+.titleblock small{display:block;color:var(--soft);font-size:13px;font-weight:600;margin-bottom:4px}
+.titleblock h1{font:400 30px/1 "Do Hyeon",system-ui,sans-serif;margin:0}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--cobalt);border-radius:99px;transition:width .3s ease}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hud{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soft);padding-bottom:10px}
+.hearts{display:flex;gap:4px}
+.hearts i{width:20px;height:18px;display:block;background:var(--bad);clip-path:path("M10 17 L2 9 A4.6 4.6 0 0 1 10 3 A4.6 4.6 0 0 1 18 9 Z");transition:opacity .2s,transform .2s}
+.hearts i.off{opacity:.18;transform:scale(.85)}
+.count{white-space:nowrap;font-variant-numeric:tabular-nums}.count b{font:400 20px/1 "Do Hyeon",sans-serif;color:var(--ink);margin-right:2px}
+.boardwrap{position:relative;display:grid;place-items:center;background:var(--panel);border-radius:26px;padding:10px;min-height:0;overflow:hidden}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#board{width:100%;height:100%;touch-action:manipulation;display:block}
+#board .arrow{fill:none;stroke:var(--ink);stroke-width:.17;stroke-linecap:round;stroke-linejoin:round}
+#board .arrow.d{stroke:var(--cobalt)}
+#board .head{fill:var(--ink)}
+#board .head.d{fill:var(--cobalt)}
+#board .g.hint .arrow{stroke:var(--hint)}#board .g.hint .head{fill:var(--hint)}
+#board .g.bad .arrow{stroke:var(--bad)}#board .g.bad .head{fill:var(--bad)}
+#board .dot{fill:var(--dot)}
+#board .g{transition:opacity .15s}
+#board .g.press{opacity:.55}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:10px}
+.btn{height:52px;border-radius:16px;border:1px solid var(--line);background:var(--panel);font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.cobalt{background:var(--cobalt);color:#fff;border-color:var(--cobalt)}
+.btn:active{transform:translateY(1px)}
+.btn .tag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--hint);color:#fff;font-variant-numeric:tabular-nums}
+.btn .tag.wait{background:var(--soft)}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;display:grid;place-items:end center;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:5;padding:0 max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.card{width:min(100%,520px);background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:22px 20px 18px;box-shadow:0 10px 40px color-mix(in srgb,var(--ink) 14%,transparent);display:grid;gap:12px;text-align:center}
+.card h2{font:400 32px/1.1 "Do Hyeon",sans-serif;margin:4px 0 0}
+.card p{margin:0;color:var(--soft)}
+.card .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.home h2{font-size:44px}
+.compass{width:120px;height:120px;margin:0 auto}
+.stars{display:flex;justify-content:center;gap:8px}
+.stars i{width:38px;height:36px;background:var(--line);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.stars i.on{background:var(--hint)}
+.meta{display:flex;justify-content:center;gap:18px;font-size:14px;color:var(--soft)}
+.meta b{color:var(--ink);font:400 18px/1 "Do Hyeon",sans-serif;margin-right:2px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;z-index:9;white-space:nowrap;transition:opacity .25s}
+.fakead{position:fixed;inset:0;z-index:20;background:#0d0e12;color:#fff;display:grid;place-items:center;text-align:center;gap:10px}
+.fakead b{font:400 28px "Do Hyeon",sans-serif}
+.legend{display:flex;justify-content:center;gap:16px;font-size:14px;color:var(--soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend svg{width:34px;height:16px}
+.homescr{position:fixed;inset:0;z-index:4;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.homein{max-width:520px;margin:0 auto;display:grid;gap:12px;padding:max(18px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));text-align:center}
+.hero{height:220px;border-radius:28px;background:var(--panel);display:grid;place-items:center;overflow:hidden}
+.hero svg{width:100%;height:100%}
+.hometitle{font:400 46px/1 "Do Hyeon",sans-serif;margin:6px 0 0}
+.homesub{margin:0;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:4px}
+.stats div{background:var(--panel);border-radius:16px;padding:10px 6px}
+.stats b{display:block;font:400 26px/1.1 "Do Hyeon",sans-serif}
+.stats span{font-size:13px;color:var(--soft)}
+.btn.big{height:56px;font-size:17px}
+.sechead{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-weight:700}
+.link{background:none;border:0;color:var(--soft);font-size:14px;padding:8px 0}
+.stagegrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;place-content:center;gap:2px;padding:0}
+.tile b{font:400 22px/1 "Do Hyeon",sans-serif}
+.tile small{font-size:11px;letter-spacing:1px;color:var(--hint);line-height:1}
+.tile.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile.lock{opacity:.35}
+.gridnote{margin:2px 0 0;font-size:13px;color:var(--soft)}
+.tile.diag b{color:var(--cobalt)}.tile.cur.diag b{color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="app">
+  <header>
+    <button class="iconbtn" id="homeBtn" aria-label="홈으로"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button>
+    <div class="titleblock"><small id="modeSmall">스테이지</small><h1 id="modeLabel">1</h1></div>
+    <div class="hearts" id="hearts" aria-label="하트"></div>
+  </header>
+  <main style="display:grid;grid-template-rows:auto 1fr;min-height:0">
+    <div class="hud"><div class="bar"><i id="barFill"></i></div><div class="count"><b id="left">0</b>/<span id="total">0</span></div></div>
+    <div class="boardwrap"><svg id="board" role="img" aria-label="화살표 판"></svg><svg id="fx" aria-hidden="true"></svg></div>
+  </main>
+  <footer>
+    <button class="btn" id="hintBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>힌트 <span class="tag" id="hintCount">3</span></button>
+    <button class="btn" id="retryBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>다시 하기</button>
+  </footer>
+</div>
+
+<div class="homescr" id="homescr" hidden>
+  <div class="homein">
+    <div class="hero" id="hero"></div>
+    <h2 class="hometitle">팔방 화살표</h2>
+    <p class="homesub">막히지 않은 화살표를 눌러 판을 비워요</p>
+    <div class="stats" id="stats"></div>
+    <button class="btn primary big" id="goStage">시작하기</button>
+    <button class="btn cobalt big" id="goDaily">오늘의 퍼즐</button>
+    <div class="sechead"><span>스테이지</span><button class="link" id="goSound">소리 켜짐</button></div>
+    <div class="stagegrid" id="stagegrid"></div>
+    <p class="gridnote">스테이지를 깰 때마다 다음 판이 열리고, 끝없이 이어져요</p>
+  </div>
+</div>
+<div class="sheet" id="sheet" hidden><div class="card" id="card"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* 원스토어 웹게임 연결. 광고 ID는 원스토어 콘솔(수익화 > 인앱 광고)에서 발급받아 넣어요. 비어 있으면 광고 없이 진행해요. */
+window.ONESTORE_AD = { interstitial: '' };
+window.PalbangAds = {
+  interstitial: function () {
+    var sdk = window.__osSdk, id = window.ONESTORE_AD.interstitial;
+    if (!sdk || !id || !window.__osReady) return Promise.resolve(true);
+    try { if (!sdk.ads.isSupported('interstitial')) return Promise.resolve(true); } catch (e) { return Promise.resolve(true); }
+    return sdk.ads.showInterstitialAsync({ placementId: id }).then(function () { return true; }, function () { return true; });
+  },
+  rewarded: function () { return Promise.resolve(true); } // 보상형은 서버가 필요해서 지금은 무료로 바로 지급
+};
+</script>
+<script type="module">
+import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
+const sdk = createSDK();
+window.__osSdk = sdk;
+sdk.on("pause", () => { try { window.__palbangAudio && window.__palbangAudio(false); } catch (e) {} });
+sdk.on("resume", () => { try { window.__palbangAudio && window.__palbangAudio(true); } catch (e) {} });
+sdk.on("exit", () => {});
+sdk.initializeAsync().then(info => {
+  if (info && info.err) return; // 일반 브라우저: 그냥 게임만 실행
+  window.__osReady = true;
+  if (info.safeArea) { const s = info.safeArea; document.body.style.paddingTop = (s.top || 0) + "px"; document.body.style.paddingBottom = (s.bottom || 0) + "px"; }
+  sdk.setLoadingProgress(100);
+  if (window.ONESTORE_AD.interstitial) { try { sdk.ads.loadInterstitial({ placementId: window.ONESTORE_AD.interstitial }); } catch (e) {} }
+  return sdk.startGameAsync();
+}).catch(e => console.warn("onestore sdk", e && e.reason));
+</script>
+<script>/* 팔방 화살표 — 판 생성과 규칙 (DOM 없음, node에서 테스트 가능) */
+(function (root) {
+  'use strict';
+  const DIRS8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const DIRS4 = DIRS8.slice(0, 4);
+  const isDiag = d => d[0] !== 0 && d[1] !== 0;
+
+  function rng(seed) {
+    let s = (seed >>> 0) % 2147483647; if (s <= 0) s += 2147483646;
+    return () => (s = s * 16807 % 2147483647) / 2147483647;
+  }
+  function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* 그림 모양: 정규화 좌표 u,v ∈ [-1,1] */
+  function pip(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+  const STAR = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.48 : 1.02; return [Math.cos(a) * r, Math.sin(a) * r + 0.08]; });
+  const HEX = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 6 + i * Math.PI / 3; return [Math.cos(a) * 1.05, Math.sin(a) * 1.05]; });
+  const SHAPES = {
+    rect: () => true,
+    circle: (u, v) => u * u + v * v <= 1.0,
+    diamond: (u, v) => Math.abs(u) + Math.abs(v) <= 1.08,
+    heart: (u, v) => { const x = u * 1.25, y = -v * 1.25 + 0.25; const a = x * x + y * y - 1; return a * a * a - x * x * y * y * y <= 0; },
+    star: (u, v) => pip(STAR, u, v),
+    hexagon: (u, v) => pip(HEX, u, v),
+    drop: (u, v) => { const y = v; if (y > 0.05) return u * u + ((y - 0.25) / 0.78) ** 2 <= 0.62; return Math.abs(u) <= (y + 1.05) * 0.72; },
+    cross: (u, v) => Math.abs(u) < 0.38 || Math.abs(v) < 0.38,
+    ring: (u, v) => { const d = u * u + v * v; return d <= 1 && d >= 0.12; },
+  };
+  const SHAPE_NAMES = { rect: '네모', circle: '동그라미', diamond: '다이아', heart: '하트', star: '별', hexagon: '육각형', drop: '물방울', cross: '십자', ring: '도넛' };
+
+  function makeMask(W, H, shape) {
+    const f = SHAPES[shape] || SHAPES.rect, m = new Uint8Array(W * H);
+    const s = Math.max(W, H) / 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = (x + 0.5 - W / 2) / (W / 2), v = (y + 0.5 - H / 2) / s * (H / W > 1 ? 1 : 1);
+      m[y * W + x] = f(u, (y + 0.5 - H / 2) / (H / 2)) ? 1 : 0;
+    }
+    return m;
+  }
+
+  /* 대각선 칸 키: 네모 칸(2x2)의 왼쪽 위 좌표 + 방향 */
+  const sqKey = (ax, ay, bx, by) => Math.min(ax, bx) + ',' + Math.min(ay, by);
+  const orient = (ax, ay, bx, by) => ((bx - ax) * (by - ay) > 0 ? 1 : 2); // 1: ＼ , 2: ／
+
+  /* 판 생성. 놓는 순서의 역순으로 빼면 항상 풀린다. */
+  function generate(opt) {
+    const { W, H, seed, diag = 0, maxLen = 6, minLen = 2, shape = 'rect', turn = 0.3, headDiag } = opt;
+    const r = rng(seed), mask = makeMask(W, H, shape);
+    const occ = new Int16Array(W * H).fill(-1); // 화살표 번호
+    const sq = new Map(); // sqKey -> {o, id}
+    const arrows = [];
+    const inG = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    const dirsHead = (headDiag ?? diag) > 0 ? DIRS8 : DIRS4;
+
+    function rayInfo(hx, hy, d) {
+      const cells = new Set(), sqs = new Set();
+      let px = hx, py = hy;
+      for (;;) {
+        const x = px + d[0], y = py + d[1];
+        if (isDiag(d)) sqs.add(sqKey(px, py, x, y));
+        if (!inG(x, y)) break;
+        if (occ[y * W + x] >= 0) return null;
+        if (isDiag(d)) { const e = sq.get(sqKey(px, py, x, y)); if (e && e.o !== orient(px, py, x, y)) return null; }
+        cells.add(y * W + x); px = x; py = y;
+      }
+      return { cells, sqs, rayO: isDiag(d) ? orient(0, 0, d[0], d[1]) : 0 };
+    }
+
+    function tryPlace(hx, hy, d) {
+      const hi = hy * W + hx; if (!mask[hi] || occ[hi] >= 0) return false;
+      const bx = hx - d[0], by = hy - d[1];
+      if (!inG(bx, by) || !mask[by * W + bx] || occ[by * W + bx] >= 0) return false;
+      if (isDiag(d)) { const e = sq.get(sqKey(bx, by, hx, hy)); if (e) return false; }
+      const ray = rayInfo(hx, hy, d); if (!ray) return false;
+      if (ray.cells.has(by * W + bx)) return false;
+      const want = minLen + Math.floor(r() * (maxLen - minLen + 1));
+      const path = [[hx, hy], [bx, by]], used = new Set([hi, by * W + bx]);
+      const segs = []; if (isDiag(d)) segs.push([sqKey(bx, by, hx, hy), orient(bx, by, hx, hy)]);
+      const localSq = new Map(segs);
+      let cd = [-d[0], -d[1]]; // 몸통을 뒤로 늘리는 방향
+      while (path.length < want) {
+        const [cx, cy] = path[path.length - 1];
+        let opts;
+        if (r() > turn) opts = [cd]; else opts = [];
+        const pool = shuffle((diag > 0 ? DIRS8 : DIRS4).slice(), r).filter(e => !(e[0] === -cd[0] && e[1] === -cd[1]));
+        for (const e of pool) { if (isDiag(e) && diag > 0 && r() > diag * 2.2) continue; opts.push(e); }
+        opts.push(cd);
+        let ok = false;
+        for (const e of opts) {
+          const nx = cx + e[0], ny = cy + e[1], ni = ny * W + nx;
+          if (!inG(nx, ny) || !mask[ni] || occ[ni] >= 0 || used.has(ni) || ray.cells.has(ni)) continue;
+          if (isDiag(e)) {
+            const k = sqKey(cx, cy, nx, ny), o = orient(cx, cy, nx, ny);
+            if (sq.has(k) || localSq.has(k)) continue;
+            if (ray.sqs.has(k) && ray.rayO !== o) continue;
+          }
+          path.push([nx, ny]); used.add(ni);
+          if (isDiag(e)) { const k = sqKey(cx, cy, nx, ny), o = orient(cx, cy, nx, ny); segs.push([k, o]); localSq.set(k, o); }
+          cd = e; ok = true; break;
+        }
+        if (!ok) break;
+      }
+      if (path.length < minLen) return false;
+      const id = arrows.length;
+      path.reverse(); // 꼬리 → 머리
+      for (const [x, y] of path) occ[y * W + x] = id;
+      for (const [k, o] of segs) sq.set(k, { o, id });
+      arrows.push({ id, path, dir: d });
+      return true;
+    }
+
+    const cells = []; for (let i = 0; i < W * H; i++) if (mask[i]) cells.push(i);
+    for (let pass = 0; pass < 6; pass++) {
+      let placed = 0;
+      // 안쪽부터 채워야 바깥 화살표가 안쪽 길을 막아서 풀이 순서가 깊어진다
+      const order = cells.map(i => { const x = i % W, y = (i / W) | 0; const dx = (x + 0.5 - W / 2) / W, dy = (y + 0.5 - H / 2) / H; return [i, Math.hypot(dx, dy) + r() * (opt.noise ?? 0.18)]; }).sort((a, b) => a[1] - b[1]).map(e => e[0]);
+      for (const i of order) {
+        if (occ[i] >= 0) continue;
+        const x = i % W, y = (i / W) | 0;
+        const ds = shuffle(dirsHead.slice(), r);
+        // 대각선 머리는 비율 제한
+        for (const d of ds) { if (isDiag(d) && r() > (headDiag ?? diag) * 1.6) continue; if (tryPlace(x, y, d)) { placed++; break; } }
+      }
+      if (!placed) break;
+    }
+    const filled = cells.filter(i => occ[i] >= 0).length;
+    return { W, H, arrows, mask, coverage: filled / cells.length, seed, shape };
+  }
+
+  /* 플레이 상태 */
+  function createState(level) {
+    const { W, H } = level, occ = new Int16Array(W * H).fill(-1), sq = new Map(), alive = new Set();
+    for (const a of level.arrows) {
+      alive.add(a.id);
+      a.path.forEach(([x, y], i) => {
+        occ[y * W + x] = a.id;
+        if (i) { const [px, py] = a.path[i - 1]; if (px !== x && py !== y) sq.set(sqKey(px, py, x, y), { o: orient(px, py, x, y), id: a.id }); }
+      });
+    }
+    return { level, occ, sq, alive };
+  }
+  /* 빠질 수 있으면 {ok:true, steps}, 막히면 {ok:false, by, at} */
+  function check(st, id) {
+    const { W, H, arrows } = st.level, a = arrows[id], d = a.dir;
+    let [px, py] = a.path[a.path.length - 1], steps = 0;
+    for (;;) {
+      const x = px + d[0], y = py + d[1];
+      if (x < 0 || y < 0 || x >= W || y >= H) return { ok: true, steps };
+      const o = st.occ[y * W + x];
+      if (o >= 0 && o !== id) return { ok: false, by: o, at: steps };
+      if (isDiag(d)) { const e = st.sq.get(sqKey(px, py, x, y)); if (e && e.id !== id && e.o !== orient(px, py, x, y)) return { ok: false, by: e.id, at: steps }; }
+      px = x; py = y; steps++;
+    }
+  }
+  function remove(st, id) {
+    const { W } = st.level, a = st.level.arrows[id];
+    a.path.forEach(([x, y], i) => {
+      if (st.occ[y * W + x] === id) st.occ[y * W + x] = -1;
+      if (i) { const [px, py] = a.path[i - 1]; const k = sqKey(px, py, x, y); const e = st.sq.get(k); if (e && e.id === id) st.sq.delete(k); }
+    });
+    st.alive.delete(id);
+  }
+  function freeArrows(st) { const out = []; for (const id of st.alive) if (check(st, id).ok) out.push(id); return out; }
+  function solvable(level) { const st = createState(level); for (;;) { const f = freeArrows(st); if (!f.length) return st.alive.size === 0; f.forEach(id => remove(st, id)); } }
+
+  /* 스테이지 설계 */
+  const SHAPE_CYCLE = ['circle', 'heart', 'diamond', 'star', 'hexagon', 'drop', 'cross', 'ring', 'rect'];
+  const DIAG_START = 6;
+  function stageParams(n) {
+    const W = Math.min(4 + Math.ceil(n / 2), 13);
+    const H = Math.min(Math.round(W * 1.3), 17);
+    const diag = n < DIAG_START ? 0 : Math.min(0.2, 0.1 + (n - DIAG_START) * 0.01);
+    // 별·십자·도넛은 칸이 많아야 모양이 살아서 큰 판에서만 쓴다
+    const cycle = W >= 11 ? SHAPE_CYCLE : ['circle', 'heart', 'diamond', 'hexagon', 'drop', 'rect'];
+    const shape = n <= 4 ? 'rect' : cycle[(n - 5) % cycle.length];
+    const maxLen = Math.min(3 + Math.floor(n / 3), 9);
+    return { W, H, diag, shape, maxLen, turn: 0.32, seed: hashStr('stage-' + n) };
+  }
+  function dailyParams(dateStr) {
+    const h = hashStr('daily-' + dateStr), shapes = ['heart', 'star', 'circle', 'diamond', 'hexagon', 'drop', 'ring'];
+    return { W: 12, H: 16, diag: 0.2, shape: shapes[h % shapes.length], maxLen: 8, turn: 0.32, seed: h };
+  }
+  /* 빈칸이 너무 많은 판은 시드를 바꿔 다시 만든다 */
+  function buildLevel(p) {
+    let best = null;
+    for (let t = 0; t < 8; t++) {
+      const lv = generate({ ...p, seed: p.seed + t * 7919 });
+      if (!best || lv.coverage > best.coverage) best = lv;
+      if (lv.coverage >= 0.86) break;
+    }
+    return best;
+  }
+
+  const api = { generate, createState, check, remove, freeArrows, solvable, stageParams, dailyParams, buildLevel, hashStr, isDiag, SHAPE_NAMES, DIAG_START };
+  root.Core = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+{
+const C = globalThis.Core;
+const $ = id => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/* ---------- 저장 ---------- */
+const KEY = 'palbang.v1';
+const def = { stage: 1, stars: {}, hints: 3, daily: {}, streak: { last: '', count: 0 }, sound: true, clears: 0, seenDiag: false };
+let save = def;
+try { save = Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+/* ---------- 광고·힌트 설정 (숫자만 바꾸면 됨) ---------- */
+const AD = {
+  startStage: 16,     // 이 스테이지부터 전면 광고 (1등 게임도 16단계까지 광고 없음)
+  every: 3,           // 클리어 몇 번마다
+  minGapMs: 180000,   // 전면 광고 사이 최소 간격 (3분)
+};
+/* 접속 시간 보상 (토스 포인트). window.PalbangRewards 가 있을 때만 동작 (toss-ads.js 참고)
+   하루에 각 단계 한 번씩만 지급. 비용은 비즈월렛에서 나가므로 처음엔 꺼 둔다 */
+const PLAY_REWARD = [{ min: 5, amount: 1 }, { min: 15, amount: 2 }];
+const HINT_COOLDOWN = 15; // 힌트는 무제한, 쓰고 나면 15초 대기 (광고 보면 바로)
+let hintReadyAt = 0, hintTimer = 0;
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+/* ---------- 광고 연결 자리 ----------
+   토스에 올릴 때는 window.PalbangAds 를 토스 광고 SDK로 바꿔 끼운다 (toss-ads.js 참고).
+   여기 기본값은 테스트용 가짜 광고다. */
+const Ads = window.PalbangAds || {
+  _show(label, ms) { return new Promise(res => { const el = document.createElement('div'); el.className = 'fakead'; let left = Math.ceil(ms / 1000); el.innerHTML = '<div><b>테스트 광고</b><p>' + label + '</p><p id="adsec">' + left + '초</p></div>'; document.body.appendChild(el); const t = setInterval(() => { left--; const s = el.querySelector('#adsec'); if (s) s.textContent = left + '초'; if (left <= 0) { clearInterval(t); el.remove(); res(true); } }, 1000); }); },
+  interstitial() { return this._show('실제 앱에서는 전면 광고가 나와요', 2000); },
+  rewarded() { return this._show('실제 앱에서는 보상형 광고가 나와요', 3000); },
+};
+
+/* ---------- 소리 ---------- */
+let actx = null;
+function beep(freqs, dur = 0.09, type = 'sine', vol = 0.08) {
+  if (!save.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    freqs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * dur * 0.8; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur); });
+  } catch (e) {}
+}
+const sfx = { pop: () => beep([660, 990], 0.07), bump: () => beep([140], 0.16, 'triangle', 0.14), win: () => beep([523, 659, 784, 1047], 0.14), tap: () => beep([440], 0.04, 'sine', 0.04) };
+const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+window.__palbangAudio = on => { if (!actx) return; try { on ? actx.resume() : actx.suspend(); } catch (e) {} };
+document.addEventListener('visibilitychange', () => { if (!actx) return; try { document.hidden ? actx.suspend() : actx.resume(); } catch (e) {} });
+
+/* ---------- 게임 상태 ---------- */
+let mode = 'stage', stageNo = save.stage, level = null, st = null, hearts = 3, mistakes = 0, busy = false, hintId = -1;
+const MAXH = 3;
+const svg = $('board');
+let groups = [];
+
+function startStage(n) { mode = 'stage'; stageNo = n; level = C.buildLevel(C.stageParams(n)); begin(); $('modeSmall').textContent = '스테이지'; $('modeLabel').textContent = n; hideHome(); }
+function startDaily() { mode = 'daily'; level = C.buildLevel(C.dailyParams(today())); begin(); $('modeSmall').textContent = '오늘의 퍼즐'; $('modeLabel').textContent = C.SHAPE_NAMES[level.shape]; hideHome(); }
+function begin() { st = C.createState(level); hearts = MAXH; mistakes = 0; busy = false; hintId = -1; render(); hud(); }
+
+const center = ([x, y]) => [x + 0.5, y + 0.5];
+const hasDiag = a => a.path.some((c, i) => i && c[0] !== a.path[i - 1][0] && c[1] !== a.path[i - 1][1]) || C.isDiag(a.dir);
+
+function headPoly(x, y, d, s = 0.44) {
+  const L = Math.hypot(d[0], d[1]), ux = d[0] / L, uy = d[1] / L, px = -uy, py = ux;
+  const tx = x + ux * s * 0.55, ty = y + uy * s * 0.55, bx = x - ux * s * 0.45, by = y - uy * s * 0.45;
+  return `${tx},${ty} ${bx + px * s * 0.62},${by + py * s * 0.62} ${bx - px * s * 0.62},${by - py * s * 0.62}`;
+}
+function render() {
+  const { W, H, mask } = level, pad = 0.35;
+  // 그림 모양에 맞춰 화면을 잘라서 판이 꽉 차 보이게
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let i = 0; i < W * H; i++) if (mask[i]) { const x = i % W, y = (i / W) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+  svg.setAttribute('viewBox', `${x0 - pad} ${y0 - pad} ${x1 - x0 + pad * 2} ${y1 - y0 + pad * 2}`);
+  let dots = '';
+  for (let i = 0; i < W * H; i++) if (mask[i]) dots += `<circle class="dot" cx="${i % W + 0.5}" cy="${((i / W) | 0) + 0.5}" r="0.05"/>`;
+  svg.innerHTML = dots;
+  groups = level.arrows.map(a => {
+    const g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', 'g');
+    const dcls = hasDiag(a) ? ' d' : '';
+    g.innerHTML = `<polyline class="arrow${dcls}"/><polygon class="head${dcls}"/>`;
+    svg.appendChild(g); drawArrow(a, g, a.path.map(center));
+    return g;
+  });
+}
+function drawArrow(a, g, pts) {
+  g.firstChild.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  const h = pts[pts.length - 1], d = a.dir;
+  g.lastChild.setAttribute('points', headPoly(h[0], h[1], d));
+}
+function hud() {
+  $('hearts').innerHTML = Array.from({ length: MAXH }, (_, i) => `<i class="${i < hearts ? '' : 'off'}"></i>`).join('');
+  const total = level.arrows.length, done = total - st.alive.size;
+  $('left').textContent = done; $('total').textContent = total;
+  $('barFill').style.width = (done / total * 100) + '%';
+  hintLabel();
+}
+
+/* ---------- 움직임 ---------- */
+function track(a, extra) { // 몸통 + 머리 방향 연장선
+  const pts = a.path.map(center), h = pts[pts.length - 1];
+  for (let i = 1; i <= extra; i++) pts.push([h[0] + a.dir[0] * i, h[1] + a.dir[1] * i]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, len: cum[a.path.length - 1] };
+}
+function slice({ pts, cum }, s0, s1) {
+  const at = s => { let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; };
+  const out = [at(s0)]; for (let i = 0; i < cum.length; i++) if (cum[i] > s0 && cum[i] < s1) out.push(pts[i]); out.push(at(s1)); return out;
+}
+function animate(dur, fn) { return new Promise(res => { const t0 = performance.now(); const f = now => { const t = Math.min(1, (now - t0) / dur); fn(t); t < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); }); }
+
+async function slideOut(id) {
+  const a = level.arrows[id], g = groups[id], { W, H } = level;
+  const extra = Math.ceil(Math.max(W, H) + a.path.length * 1.5 + 2), tr = track(a, extra);
+  const dist = tr.cum[tr.cum.length - 1] - tr.len;
+  C.remove(st, id); hud();
+  const dur = Math.min(650, 180 + dist * 22);
+  await animate(dur, t => { const e = t * t * (3 - 2 * t) * 0.6 + t * 0.4; const s = e * dist; drawArrow(a, g, slice(tr, s, s + tr.len)); g.style.opacity = t > 0.75 ? (1 - t) * 4 : 1; });
+  g.remove();
+}
+async function bump(id, res) {
+  const a = level.arrows[id], g = groups[id], tr = track(a, res.at + 1);
+  const go = res.at + 0.38;
+  g.classList.add('bad'); groups[res.by].classList.add('bad');
+  await animate(320, t => { const s = Math.sin(t * Math.PI) * go; drawArrow(a, g, slice(tr, s, s + tr.len)); });
+  drawArrow(a, g, a.path.map(center));
+  setTimeout(() => { g.classList.remove('bad'); groups[res.by] && groups[res.by].classList.remove('bad'); }, 450);
+}
+
+/* ---------- 입력 ---------- */
+function cellAt(ev) {
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const { W, H } = level; let best = -1, bd = 0.8;
+  const cx = Math.floor(p.x), cy = Math.floor(p.y);
+  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const id = st.occ[y * W + x]; if (id < 0) continue;
+    const d = Math.hypot(p.x - x - 0.5, p.y - y - 0.5); if (d < bd) { bd = d; best = id; }
+  }
+  return best;
+}
+svg.addEventListener('pointerdown', async ev => {
+  if (busy || !$('sheet').hidden) return;
+  const id = cellAt(ev); if (id < 0) return;
+  if (hintId >= 0 && groups[hintId]) groups[hintId].classList.remove('hint');
+  hintId = -1;
+  const res = C.check(st, id);
+  if (res.ok) {
+    sfx.pop(); buzz(8);
+    slideOut(id).then(() => { if (st.alive.size === 0) win(); });
+    if (st.alive.size === 0) busy = true;
+  } else {
+    busy = true; sfx.bump(); buzz([30, 40, 30]);
+    hearts--; mistakes++; hud();
+    await bump(id, res);
+    busy = false;
+    if (hearts <= 0) lose();
+  }
+});
+
+/* ---------- 버튼 ---------- */
+function hintLabel() {
+  const left = Math.ceil((hintReadyAt - Date.now()) / 1000);
+  const tag = $('hintCount');
+  if (left > 0) { tag.textContent = left + '초'; tag.classList.add('wait'); }
+  else { tag.textContent = '무료'; tag.classList.remove('wait'); clearInterval(hintTimer); hintTimer = 0; }
+}
+function showHint() {
+  const free = C.freeArrows(st); if (!free.length) return;
+  if (hintId >= 0 && groups[hintId]) groups[hintId].classList.remove('hint');
+  hintId = free[Math.floor(Math.random() * free.length)];
+  groups[hintId].classList.add('hint'); sfx.tap();
+  hintReadyAt = Date.now() + HINT_COOLDOWN * 1000; hintLabel();
+  if (!hintTimer) hintTimer = setInterval(hintLabel, 250);
+}
+$('hintBtn').onclick = async () => {
+  if (busy || !$('sheet').hidden) return;
+  if (Date.now() < hintReadyAt) {
+    sheet(`<h2>힌트 준비 중</h2><p>${Math.ceil((hintReadyAt - Date.now()) / 1000)}초 뒤에 무료로 쓸 수 있어요.</p>
+      <button class="btn cobalt" id="adHint">바로 쓰기</button><button class="btn" id="waitHint">기다릴게요</button>`, () => {
+      $('adHint').onclick = async () => { closeSheet(); const ok = await Ads.rewarded(); if (ok) { hintReadyAt = 0; showHint(); } else toast('광고를 불러오는 중이에요. 잠시 후 다시 눌러 주세요'); };
+      $('waitHint').onclick = closeSheet;
+    });
+    return;
+  }
+  showHint();
+};
+$('retryBtn').onclick = () => { if (busy) return; mode === 'daily' ? startDaily() : startStage(stageNo); };
+$('homeBtn').onclick = () => { if (!busy) showHome(); };
+
+/* ---------- 화면 ---------- */
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1800); }
+function sheet(html, bind) { $('card').innerHTML = html; $('sheet').hidden = false; bind && bind(); }
+const closeSheet = () => { $('sheet').hidden = true; };
+const starsHtml = n => `<div class="stars">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+
+function streakNow() { const s = save.streak; return (s.last === today() || s.last === yesterday()) ? s.count : 0; }
+function compassSvg() {
+  const spokes = [[0, -1], [1, 0], [0, 1], [-1, 0]].map(d => `<path d="M0 0L${d[0] * 46} ${d[1] * 46}" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><polygon points="${headPoly(d[0] * 46, d[1] * 46, d, 22)}" fill="currentColor"/>`).join('');
+  const diags = [[1, -1], [1, 1], [-1, 1], [-1, -1]].map(d => `<path d="M0 0L${d[0] * 30} ${d[1] * 30}" stroke="var(--cobalt)" stroke-width="6" stroke-linecap="round"/><polygon points="${headPoly(d[0] * 30, d[1] * 30, d, 20)}" fill="var(--cobalt)"/>`).join('');
+  return `<svg class="compass" viewBox="-60 -60 120 120" aria-hidden="true">${spokes}${diags}<circle r="7" fill="var(--bg)" stroke="currentColor" stroke-width="4"/></svg>`;
+}
+function arrowsSvg(lv, pad = 0.4) {
+  let out = '';
+  for (const a of lv.arrows) {
+    const pts = a.path.map(center), h = pts[pts.length - 1], col = hasDiag(a) ? 'var(--cobalt)' : 'var(--ink)';
+    out += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width=".17" stroke-linecap="round" stroke-linejoin="round"/><polygon points="${headPoly(h[0], h[1], a.dir)}" fill="${col}"/>`;
+  }
+  return `<svg viewBox="${-pad} ${-pad} ${lv.W + pad * 2} ${lv.H + pad * 2}" preserveAspectRatio="xMidYMid meet">${out}</svg>`;
+}
+let heroLv = null;
+const hideHome = () => { $('homescr').hidden = true; };
+function showHome() {
+  closeSheet();
+  if (!heroLv) heroLv = C.buildLevel({ W: 13, H: 9, diag: 0.22, shape: 'heart', maxLen: 6, turn: 0.32, seed: 20261204 });
+  $('hero').innerHTML = arrowsSvg(heroLv);
+  const doneToday = !!save.daily[today()];
+  const starSum = Object.values(save.stars).reduce((a, b) => a + b, 0);
+  $('stats').innerHTML = `<div><b>${save.stage}</b><span>스테이지</span></div><div><b>${streakNow()}</b><span>일 연속</span></div><div><b>${starSum}</b><span>모은 별</span></div>`;
+  $('goStage').textContent = save.stage > 1 ? '이어하기 · 스테이지 ' + save.stage : '시작하기';
+  $('goDaily').textContent = doneToday ? '오늘의 퍼즐 완료 ✓ 다시 풀기' : '오늘의 퍼즐 · ' + C.SHAPE_NAMES[C.dailyParams(today()).shape];
+  $('goSound').textContent = '소리 ' + (save.sound ? '켜짐' : '꺼짐');
+  const maxShow = Math.max(save.stage + 4, 20);
+  let tiles = '';
+  for (let n = 1; n <= maxShow; n++) {
+    const lock = n > save.stage, cur = n === save.stage, sc = save.stars[n] || 0;
+    tiles += `<button class="tile${lock ? ' lock' : ''}${cur ? ' cur' : ''}${n >= C.DIAG_START ? ' diag' : ''}" data-n="${n}" ${lock ? 'disabled' : ''} aria-label="스테이지 ${n}"><b>${n}</b><small>${lock ? '' : '★'.repeat(sc) || '·'}</small></button>`;
+  }
+  $('stagegrid').innerHTML = tiles;
+  $('homescr').hidden = false;
+  const curTile = $('stagegrid').querySelector('.cur');
+  if (curTile && save.stage > 15) curTile.scrollIntoView({ block: 'center' });
+}
+$('stagegrid').onclick = e => { const t = e.target.closest('.tile'); if (!t || t.disabled) return; startStage(+t.dataset.n); maybeDiagIntro(); };
+$('goStage').onclick = () => { startStage(save.stage); maybeDiagIntro(); };
+$('goDaily').onclick = () => startDaily();
+$('goSound').onclick = () => { save.sound = !save.sound; persist(); $('goSound').textContent = '소리 ' + (save.sound ? '켜짐' : '꺼짐'); };
+
+/* 클리어 연출: 판 가운데서 8방향 화살표가 터져 나간다 */
+function burst() {
+  const fx = $('fx'), r = fx.getBoundingClientRect(), cx = r.width / 2, cy = r.height / 2;
+  fx.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+  const items = [];
+  for (let k = 0; k < 16; k++) {
+    const ang = k * Math.PI / 8, d = [Math.cos(ang), Math.sin(ang)], diag = k % 4 === 2 || k % 4 === 1 || k % 4 === 3;
+    const g = document.createElementNS(SVGNS, 'g');
+    const col = k % 2 ? 'var(--cobalt)' : 'var(--ink)';
+    g.innerHTML = `<path d="M0 0L${-d[0] * 26} ${-d[1] * 26}" stroke="${col}" stroke-width="6" stroke-linecap="round"/><polygon points="${headPoly(0, 0, d, 18)}" fill="${col}"/>`;
+    fx.appendChild(g); items.push([g, d, k % 2 ? 0.8 : 1]);
+  }
+  const far = Math.hypot(cx, cy) + 40;
+  return animate(700, t => { const e = 1 - (1 - t) ** 3; for (const [g, d, sp] of items) { const dist = 20 + e * far * sp; g.setAttribute('transform', `translate(${cx + d[0] * dist} ${cy + d[1] * dist})`); g.style.opacity = 1 - t * 0.6; } }).then(() => { fx.innerHTML = ''; });
+}
+function maybeDiagIntro() {
+  if (mode !== 'stage' || stageNo < C.DIAG_START || save.seenDiag) return;
+  save.seenDiag = true; persist();
+  sheet(`<h2>새 화살표 등장!</h2>
+    <div class="legend"><span><svg viewBox="0 0 34 16"><path d="M3 8H26" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><polygon points="${headPoly(27, 8, [1, 0], 11)}" fill="var(--ink)"/></svg>상하좌우</span><span><svg viewBox="0 0 34 16"><path d="M6 14L24 3" stroke="var(--cobalt)" stroke-width="3" stroke-linecap="round"/><polygon points="${headPoly(25, 2.5, [1, -0.6], 11)}" fill="var(--cobalt)"/></svg>대각선</span></div>
+    <p>파란 화살표는 대각선으로 꺾이고, 대각선으로 빠져나가요.<br>대각선끼리 X자로 엇갈리는 길도 막힌 길이에요.</p>
+    <button class="btn primary" id="ok">알겠어요</button>`, () => { $('ok').onclick = closeSheet; });
+}
+async function win() {
+  sfx.win(); buzz(20); await burst(); busy = false;
+  const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
+  if (mode === 'daily') {
+    const first = !save.daily[today()]; save.daily[today()] = stars;
+    if (first) { const s = save.streak; s.count = s.last === yesterday() ? s.count + 1 : (s.last === today() ? s.count : 1); s.last = today(); }
+    persist();
+    sheet(`<h2>오늘의 퍼즐 완료!</h2>${starsHtml(stars)}<div class="meta"><span><b>${save.streak.count}</b>일 연속</span></div><p>내일 새 퍼즐이 열려요.</p>
+      <button class="btn primary" id="next">스테이지로 가기</button>`, () => { $('next').onclick = () => { closeSheet(); startStage(save.stage); }; });
+    return;
+  }
+  save.stars[stageNo] = Math.max(save.stars[stageNo] || 0, stars);
+  if (stageNo >= save.stage) save.stage = stageNo + 1;
+  save.clears++; persist();
+  // 결과 화면 뒤에만, 미리 알리고 한 번. 횟수와 시간 둘 다 채워야 나온다
+  const adNext = !!(window.ONESTORE_AD && window.ONESTORE_AD.interstitial) && stageNo >= AD.startStage && save.clears % AD.every === 0 && Date.now() - (save.lastAd || 0) >= AD.minGapMs;
+  sheet(`<h2>스테이지 ${stageNo} 클리어</h2>${starsHtml(stars)}<p>${mistakes === 0 ? '한 번도 안 막혔어요!' : '실수 ' + mistakes + '번'}</p>
+    ${adNext ? '<p style="font-size:13px">광고를 본 뒤 다음 스테이지가 시작돼요</p>' : ''}
+    <button class="btn primary" id="next">다음 스테이지</button>`, () => {
+    $('next').onclick = async () => { closeSheet(); if (adNext) { save.lastAd = Date.now(); persist(); await Ads.interstitial(); } startStage(stageNo + 1); maybeDiagIntro(); };
+  });
+}
+function lose() {
+  sheet(`<h2>하트를 다 썼어요</h2><p>남은 화살표 ${st.alive.size}개</p>
+    <button class="btn cobalt" id="revive">하트 1개 받고 계속하기</button>
+    <button class="btn" id="again">처음부터 다시</button>`, () => {
+    $('revive').onclick = async () => { closeSheet(); const ok = await Ads.rewarded(); if (ok) { hearts = 1; hud(); toast('하트 1개를 받았어요'); } else { lose(); toast('광고를 불러오는 중이에요. 잠시 후 다시 눌러 주세요'); } };
+    $('again').onclick = () => { closeSheet(); $('retryBtn').onclick(); };
+  });
+}
+
+/* ---------- 접속 시간 보상 ---------- */
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(5000, now - lastTick); lastTick = now;
+  if (document.hidden || !$('homescr').hidden || !window.PalbangRewards) return;
+  const d = today(); if (!save.play || save.play.date !== d) save.play = { date: d, sec: 0, got: [] };
+  save.play.sec += dt / 1000;
+  for (const r of PLAY_REWARD) {
+    if (save.play.sec >= r.min * 60 && !save.play.got.includes(r.min)) {
+      save.play.got.push(r.min); persist(); // 먼저 기록해서 두 번 지급되지 않게
+      Promise.resolve(window.PalbangRewards.grant(r.amount, 'play' + r.min)).then(ok => { if (ok) toast(`${r.min}분 플레이! 토스 포인트 ${r.amount}원을 받았어요`); }).catch(() => {});
+    }
+  }
+  if (Math.random() < 0.1) persist();
+}, 1000);
+
+/* ---------- 시작 ---------- */
+const boot = () => { startStage(save.stage); showHome(); };
+boot();
+window.Palbang = { get _st() { return st; }, get state() { return { mode, stageNo, alive: st.alive.size, hearts }; }, startStage, startDaily, C };
+}
+</script>
+
+</html>
