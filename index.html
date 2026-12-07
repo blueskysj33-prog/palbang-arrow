@@ -625,6 +625,7 @@ function maybeDiagIntro() {
     <button class="btn primary" id="ok">알겠어요</button>`, () => { $('ok').onclick = closeSheet; });
 }
 async function win() {
+  if (st.won) return; st.won = true;
   sfx.win(); buzz(20); await burst(); busy = false;
   const stars = mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1;
   if (mode === 'daily') {
