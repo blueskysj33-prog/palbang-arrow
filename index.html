@@ -134,13 +134,14 @@ footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:10px}
 
 <script>
 /* 원스토어 웹게임 연결. 광고 ID는 원스토어 콘솔(수익화 > 인앱 광고)에서 발급받아 넣어요. 비어 있으면 광고 없이 진행해요. */
-window.ONESTORE_AD = { interstitial: '' };
+window.ONESTORE_AD = { interstitial: 'xBDKL-AVEZ-CGBG-GUBV' };
 window.PalbangAds = {
   interstitial: function () {
     var sdk = window.__osSdk, id = window.ONESTORE_AD.interstitial;
     if (!sdk || !id || !window.__osReady) return Promise.resolve(true);
     try { if (!sdk.ads.isSupported('interstitial')) return Promise.resolve(true); } catch (e) { return Promise.resolve(true); }
-    return sdk.ads.showInterstitialAsync({ placementId: id }).then(function () { return true; }, function () { return true; });
+    var again = function () { try { sdk.ads.loadInterstitial({ placementId: id }); } catch (e) {} return true; };
+    return sdk.ads.showInterstitialAsync({ placementId: id }).then(again, again);
   },
   rewarded: function () { return Promise.resolve(true); } // 보상형은 서버가 필요해서 지금은 무료로 바로 지급
 };
